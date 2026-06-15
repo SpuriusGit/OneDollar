@@ -1,0 +1,30 @@
+// Prisma schema for "Pay $1 To See What Happens".
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // SQLite keeps local setup zero-config. For production, switch the provider
+  // to "postgresql" (or similar) and point DATABASE_URL at a hosted database.
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// One row per successful $1 payment.
+model Payment {
+  id              String   @id @default(cuid())
+  // The Stripe Checkout Session id. Unique so the webhook is idempotent:
+  // replaying the same event will never create a duplicate row.
+  stripeSessionId String   @unique
+  // ISO 3166-1 alpha-2 country code detected from the payer's IP (e.g. "DE").
+  // Nullable because detection can fail (local dev, proxies, etc.).
+  country         String?
+  // Achievement badge randomly assigned at payment time.
+  achievement     String?
+  createdAt       DateTime @default(now())
+
+  // Index by creation time to make leaderboard / "who paid first" queries fast.
+  @@index([createdAt])
+}
